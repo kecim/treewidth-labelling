@@ -3,12 +3,12 @@ module
 public import Treewidth.Descent
 
 /-!
-# Parameters and the additive lower bound
+# The additive lower bound
 
-For a width budget k, let r be maximal with 2 r 2^r ≤ k. Put
-h = t = 2^r, d = r, and q = 2^(8r). Each choice has t^d alternatives.
-The loss of one bit per step still leaves (r² - 1) h bits, whereas the
-logarithm of the number of vertices is at most 12 r h.
+Let r be maximal with 2 r 2^r ≤ k. Put t = 2^r, h = 2t, d = r,
+q = 2^(7r). The first t levels alone give at least (t^d)^t choices.
+We use this estimate instead of Stirling's formula and explicit powers
+of two to avoid rounding issues in the choice of parameters.
 -/
 
 @[expose] public section
@@ -42,31 +42,55 @@ theorem card_strings (m : ℕ) : (strings m).card < 2^(m+1) := by
       (Nat.add_le_add card_image_le card_image_le)) _) ?_
     omega
 
-/-- Raw lower bound for arbitrary integral parameters. -/
-theorem finite_lower {k c q h d t a N : ℕ}
-    (scheme : Admits k c) (hk : d*t + h*d ≤ k) (hq : 0 < q)
-    (ha : 0 < a) (hm : 2*a ≤ t^d)
-    (hn : q^h + h*q^h*(d*t) ≤ 2^N)
-    (hs : ((N+c+1)*(d*t) + Nat.clog 2 (t^d))*h < q) :
-    a^h < 2^(N+c+1) := by
+/-- Raw factorial lower bound of Section 2 for arbitrary integral parameters.
+We count all assignments of block labels *and* previous choices along a path. -/
+theorem finite_lower {k c q h d N : ℕ}
+    (scheme : Admits k c) (hk : h*d ≤ k) (hq : 0 < q)
+    (hn : q^h + h*q^h*(h*d) ≤ 2^N)
+    (hs : (N+c+2)*(h*d)*h < q) :
+    (h*d).factorial < 2^(N+c+1+h) * d.factorial^h := by
   obtain ⟨dec, H⟩ := scheme
   let L := ↥(strings (N+c))
   have hl : Fintype.card L < 2^(N+c+1) := by
     rw [Fintype.card_coe]
     exact card_strings _
-  have he : Fintype.card (State L h d t) < 2^q := by
-    simp only [State, Block, Pattern, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin]
+  have he : Fintype.card (State L h d) < 2^q := by
+    simp only [State, Block, Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_finset]
     refine lt_of_le_of_lt ?_ (Nat.pow_lt_pow_right (by decide : 1 < 2) hs)
-    rw [pow_mul 2 _ h, pow_add, pow_mul 2 (N+c+1)]
-    exact Nat.pow_le_pow_left (Nat.mul_le_mul (Nat.pow_le_pow_left hl.le _)
-      (Nat.le_pow_clog (by decide : 1 < 2) _)) _
-  obtain ⟨B,hB⟩ := obstruction (fun x y : L => dec x.val y.val) hq ha hm he
-  obtain ⟨l, hlen, ok⟩ := H _ _ (width B k hk)
-  have hc : Nat.clog 2 (Fintype.card (Vertex h q d t)) ≤ N :=
-    Nat.clog_le_of_le_pow ((vertex_count _ _ _ _).trans hn)
-  let lab : Vertex h q d t → L := fun x => ⟨l x, mem_strings _ _
+    rw [pow_mul 2 _ h, pow_mul 2 (N+c+2), pow_succ 2 (N+c+1), mul_pow (2^(N+c+1)) 2 (h*d)]
+    exact Nat.pow_le_pow_left (Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hl.le _)) _
+  obtain ⟨B,hB,good⟩ := obstruction (fun x y : L => dec x.val y.val) hq he
+  obtain ⟨l, hlen, ok⟩ := H _ _ (width B hB k hk)
+  have hc : Nat.clog 2 (Fintype.card (Vertex h q d)) ≤ N :=
+    Nat.clog_le_of_le_pow ((vertex_count _ _ _).trans hn)
+  let lab : Vertex h q d → L := fun x => ⟨l x, mem_strings _ _
     ((hlen x).trans (Nat.add_le_add_right hc _))⟩
-  exact lt_of_le_of_lt (hB lab ok) hl
+  rw [← factorial_identity,pow_add]
+  exact Nat.mul_lt_mul_of_pos_right
+    ((good lab ok).trans_lt (Nat.mul_lt_mul_of_pos_right hl (by positivity)))
+    (pow_pos (Nat.factorial_pos _) _)
+
+/-- In the first half, a block has at least (t+1)d vertices.
+Even after d-1 draws at least td choices remain. -/
+theorem first_half (t d : ℕ) : (t^d)^t ≤ weight (2*t) d (2*t) := by
+  have one (i) (hi : i ∈ range t) : t^d ≤ choices (2*t) d i := by
+    have hh := mem_range.mp hi
+    have hw := Nat.mul_le_mul_right d (show t+1 ≤ 2*t-i by omega)
+    rw [Nat.add_mul,one_mul] at hw
+    apply Nat.le_of_mul_le_mul_left _ (Nat.factorial_pos d)
+    unfold choices
+    rw [← Nat.descFactorial_eq_factorial_mul_choose]
+    calc
+      _ ≤ d^d * t^d := Nat.mul_le_mul_right _ (Nat.factorial_le_pow d)
+      _ = (t*d)^d := by rw [← mul_pow,mul_comm d]
+      _ ≤ ((2*t-i)*d+1-d)^d := Nat.pow_le_pow_left (by omega) _
+      _ ≤ _ := Nat.pow_sub_le_descFactorial _ _
+  calc
+    _ = ∏ _i ∈ range t, t^d := by simp
+    _ ≤ weight (2*t) d t := prod_le_prod one
+    _ ≤ _ := prod_le_prod_of_subset_of_one_le (range_mono (by omega))
+      (fun i hi _ => choices_pos d ⟨i,mem_range.mp hi⟩)
 
 /-- Width of the graph at scale r. -/
 def cost (r : ℕ) := 2*r*2^r
@@ -93,65 +117,58 @@ theorem choose_scale (k : ℕ) (hk : cost 32 ≤ k) :
     exact Nat.mul_le_mul_right _ (by omega)
 
 theorem vertex_estimate (r : ℕ) (hr : 32 ≤ r) :
-    (2^(8*r))^(2^r) + 2^r*(2^(8*r))^(2^r)*(r*2^r) ≤ 2^(12*r*2^r) := by
-  let h := 2^r
-  have hp : 0 < h := by unfold h; positivity
-  have hh : r ≤ h := Nat.lt_two_pow_self.le
-  have hf : 1 + h * (r*h) ≤ 2^(4*r*h) := calc
-    _ ≤ h*h*h + h*(h*h) := Nat.add_le_add (by
-      exact show 0 < h*h*h by positivity) (Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hh))
-    _ = 2^(3*r + 1) := by
-      unfold h
-      rw [show 3*r+1 = r+r+r+1 by omega, pow_succ, pow_add, pow_add]
+    (2^(7*r))^(2*2^r) + (2*2^r)*(2^(7*r))^(2*2^r)*(2*2^r*r) ≤ 2^(15*r*2^r) := by
+  let t := 2^r
+  have ht : r ≤ t := Nat.lt_two_pow_self.le
+  have hp : 0 < t := by omega
+  have hf : 1 + (2*t) * (2*t*r) ≤ 2^(r*t) := calc
+    _ ≤ 4*t*t*t + (2*t)*(2*t*t) := Nat.add_le_add (by
+      exact show 0 < 4*t*t*t by positivity) (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ ht))
+    _ = 2^(r+r+r+3) := by
+      unfold t
+      rw [pow_add,pow_add,pow_add]
       ring
-    _ ≤ _ := Nat.pow_le_pow_right (by decide)
-      (le_trans (by omega : 3*r + 1 ≤ 4*r) (Nat.le_mul_of_pos_right _ hp))
+    _ ≤ _ := Nat.pow_le_pow_right (by decide) (by nlinarith)
   calc
-    _ = (2^(8*r))^h * (1 + h * (r*h)) := by unfold h; ring
-    _ ≤ (2^(8*r))^h * 2^(4*r*h) := Nat.mul_le_mul_left _ hf
+    _ = (2^(7*r))^(2*t) * (1 + (2*t)*(2*t*r)) := by unfold t; ring
+    _ ≤ (2^(7*r))^(2*t) * 2^(r*t) := Nat.mul_le_mul_left _ hf
     _ = _ := by
       rw [← pow_mul, ← pow_add]
-      unfold h
+      unfold t
       congr 1
       ring
 
 theorem state_estimate (r c : ℕ) (hr : 32 ≤ r)
-    (hc : 12*r*2^r + c + 1 ≤ r*r*2^r) :
-    ((12*r*2^r+c+1)*(r*2^r) + Nat.clog 2 ((2^r)^r))*2^r < 2^(8*r) := by
-  rw [← pow_mul, Nat.clog_pow _ _ (by decide)]
-  let h := 2^r
-  have hh : r ≤ h := Nat.lt_two_pow_self.le
-  have hp : 0 < h := by unfold h; positivity
-  have h2 : r*r ≤ h*h := Nat.mul_le_mul hh hh
-  have h5 : r*r ≤ h*h*h*(h*h) := h2.trans (Nat.le_mul_of_pos_left _ (by positivity))
+    (hc : 15*r*2^r + c + 2 ≤ r*r*2^r) :
+    (15*r*2^r+c+2)*(2*2^r*r)*(2*2^r) < 2^(7*r) := by
+  let t := 2^r
+  have ht : r ≤ t := Nat.lt_two_pow_self.le
   calc
-    _ ≤ (h*h*h*(h*h) + h*h*h*(h*h))*h :=
-      Nat.mul_le_mul_right _ (Nat.add_le_add (Nat.mul_le_mul
-        (hc.trans (Nat.mul_le_mul_right _ h2)) (Nat.mul_le_mul_right _ hh)) h5)
-    _ = 2^(6*r+1) := by
-      rw [pow_succ, mul_comm 6, pow_mul]
-      unfold h
+    _ ≤ (t*t*t)*(2*t*t)*(2*t) :=
+      Nat.mul_le_mul_right _ (Nat.mul_le_mul
+        (hc.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul ht ht))) (Nat.mul_le_mul_left _ ht))
+    _ = 2^(6*r+2) := by
+      rw [pow_add,mul_comm 6,pow_mul]
+      unfold t
       ring
     _ < _ := Nat.pow_lt_pow_right (by decide) (by omega)
 
 theorem scale_lower {r k c : ℕ} (hr : 32 ≤ r) (hk : cost r ≤ k)
     (scheme : Admits k c) : r*r*2^r ≤ 2*c := by
   by_contra! hh
-  have harith : (12*r*2^r + c + 1) ≤ (r*r-1)*2^r := by
-    have hr' : 24*r+4 ≤ r*r := by nlinarith
+  have ha : 15*r*2^r+c+1+2*2^r ≤ r*r*2^r := by
+    have hr' : 30*r+6 ≤ r*r := by nlinarith
     have hz : 1 ≤ 2^r := Nat.one_le_pow _ _ (by decide)
     have h1 := Nat.mul_le_mul_right (2^r) hr'
-    rw [Nat.sub_mul, one_mul]
-    rw [Nat.add_mul, Nat.mul_assoc 24] at h1
-    rw [Nat.mul_assoc 12]; omega
-  have hn := state_estimate r c hr (harith.trans (Nat.mul_le_mul_right _ (Nat.sub_le ..)))
-  have hb : r*2^r + 2^r*r ≤ k := by unfold cost at hk; nlinarith
-  have hm : 2 * 2^(r*r-1) ≤ (2^r)^r := by
-    rw [← pow_succ', ← pow_mul, Nat.sub_add_cancel (by nlinarith : 1 ≤ r*r)]
-  have he := finite_lower scheme hb (by positivity : 0 < 2^(8*r)) (by positivity) hm
-    (vertex_estimate r hr) hn
-  rw [← pow_mul] at he
-  exact (Nat.not_lt.mpr harith) ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp he)
+    rw [Nat.add_mul, Nat.mul_assoc 30] at h1
+    rw [Nat.mul_assoc 15]; omega
+  have hn := state_estimate r c hr (by have := Nat.one_le_pow r 2 (by decide); omega)
+  have hb : (2*2^r)*r ≤ k := by unfold cost at hk; nlinarith
+  have he := finite_lower scheme hb (by positivity : 0 < 2^(7*r)) (vertex_estimate r hr) hn
+  rw [← factorial_identity] at he
+  have hh' := (first_half (2^r) r).trans_lt (Nat.lt_of_mul_lt_mul_right he)
+  rw [← pow_mul, ← pow_mul, ← mul_assoc r r] at hh'
+  exact (Nat.not_lt.mpr ha) ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp hh')
 
 theorem lower_bound (k c : ℕ) (hk : cost 32 ≤ k) (scheme : Admits k c) :
     k * Nat.clog 2 k ≤ 48*c := by
