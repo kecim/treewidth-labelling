@@ -3,10 +3,10 @@
 In an *adjacency labelling scheme* for a graph class $\mathcal{C}$, 
 the *encoder* assigns a binary string $\ell_G(v)$ to each vertex $v$ of each $G\in\mathcal{C}$.
 A single *decoder* $A\colon(\{0,1\}^*)^2\to\{0,1\}$ must satisfy
-\[
+$$
   A(\ell_G(v),\ell_G(w))=1 \quad\Longleftrightarrow\quad vw\in E(G)
   \qquad\text{for all $G\in\mathcal{C}$ and $v,w\in V(G)$.}
-\]
+$$
 We want to bound the maximum label length on $n$-vertex graphs in $\mathcal{C}$ and place no limit on decoding time.
 
 
