@@ -1,22 +1,28 @@
 # Optimal adjacency labelling for graphs of bounded treewidth
 
-How many bits must a vertex label carry, beyond the cost of naming a vertex, if two labels alone must determine adjacency? For graphs of treewidth at most $k$, the optimal additive term has order $k\log k$ as $k$ grows. One decoder works for all graph orders at each fixed width.
+In an *adjacency labelling scheme* for a graph class $\mathcal{C}$, 
+the *encoder* assigns a binary string $\ell_G(v)$ to each vertex $v$ of each $G\in\mathcal{C}$.
+A single *decoder* $A\colon(\{0,1\}^*)^2\to\{0,1\}$ must satisfy
+\[
+  A(\ell_G(v),\ell_G(w))=1 \quad\Longleftrightarrow\quad vw\in E(G)
+  \qquad\text{for all $G\in\mathcal{C}$ and $v,w\in V(G)$.}
+\]
+We want to bound the maximum label length on $n$-vertex graphs in $\mathcal{C}$ and place no limit on decoding time.
 
-This Lean 4 project proves Theorems 1 and 2 of the manuscript *Optimal Adjacency Labelling for Graphs of Bounded Treewidth* by Sara Bartman, Krzysztof Kosiorowski, Piotr Micek and Maciej Mikołajczak.
+
+This Lean 4 project proves two theorems from the manuscript *Optimal Adjacency Labelling for Graphs of Bounded Treewidth* by Sara Bartman, Krzysztof Kosiorowski, Piotr Micek and Maciej Mikołajczak.
 
 ## Read the claims first
 
 [Challenge.lean](Challenge.lean) contains the entire mathematical specification in 48 lines. It imports two Mathlib modules. [Solution.lean](Solution.lean) supplies the proofs under the same declaration names. All logarithms below are binary.
 
-* **Theorem 1** (`Labelling.theorem1`). For every integer $k\ge 0$, graphs of treewidth at most $k$ admit binary labels of length at most
+* **Theorem 1** (`Labelling.theorem1`). For every nonnegative integer $k$, the class of graphs of treewidth at most $k$ admits an adjacency labelling scheme with labels of at most $\lceil\log n\rceil + 2^{37}(k+1)\lceil\log(k+2)\rceil$ bits.
 
-  $$\lceil\log n\rceil + 2^{37}(k+1)\lceil\log(k+2)\rceil.$$
 
 * **Theorem 2** (`Labelling.theorem2`). For each $k$ there exists a least nonnegative integer $C_k$ for which $\lceil\log n\rceil+C_k$ bits suffice. For $k\ge 2^{38}$ it satisfies
 
   $$48 C_k \ge k\lceil\log k\rceil.$$
 
-The constants simplify the estimates. The additional theorem `Labelling.logarithmic` gives the bound $\lfloor\log n\rfloor+2^{40}k\lfloor\log k\rfloor$ for $k\ge2$. This handles the leading term of Theorem 1 without a rounding convention. For smaller widths the first formula gives an absolute constant above the ceiling.
 
 ### What the quantifiers mean
 
