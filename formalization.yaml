@@ -1,0 +1,115 @@
+version: v0.4
+
+project:
+  name: Optimal adjacency labelling for graphs of bounded treewidth
+  description: >-
+    How many bits beyond a vertex identifier are needed to determine
+    adjacency from two labels alone? For finite simple graphs of treewidth
+    at most k, one decoder works for all graph orders n with binary labels
+    of length at most ceil(log₂ n) + O(k log k). Conversely, the least
+    nonnegative integer overhead above ceil(log₂ n) is Ω(k log k) as k grows.
+    The upper bound allows distinct labels of a common length. The lower
+    bound allows variable lengths and repeated labels. Both bounds have
+    explicit constants.
+  authors: [Piotr Micek]
+  responsible_maintainers: [Piotr Micek]
+  license: Apache-2.0
+
+classification:
+  arxiv: [math.CO, cs.DS]
+  msc2020: [05C62, 05C83, 05C85]
+
+sources:
+  - title: Optimal Adjacency Labelling for Graphs of Bounded Treewidth
+    authors: [Sara Bartman, Krzysztof Kosiorowski, Piotr Micek, Maciej Mikołajczak]
+    type: paper
+    relationship: formalizes
+    id: "Manuscript PDF, SHA-256 4c9cb8663e893f3b0dbbb5d22c6bb3594b5cbf242c38a10331c202c312214ef3"
+    location: Theorems 1 and 2 on pages 1 and 2, with proofs in Sections 2–5
+    note: >-
+      Draft supplied by coauthor Piotr Micek. No public identifier was supplied
+      for this version. The claims and proof strategy come from the draft.
+      The Lean proofs adapt intermediate constructions and estimates as
+      described in the README. No endorsement by the other authors is implied.
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The two main theorems for all finite simple undirected graphs and
+    nonnegative integer width bounds. The cost is label length only.
+    No running time or effective algorithm is claimed.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+  main_results:
+    - declaration: Labelling.theorem1
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
+      literature_dependencies: []
+    - declaration: Labelling.theorem2
+      file: Solution.lean
+      sorry_count: 0
+      axioms: [propext, Classical.choice, Quot.sound]
+      comparator_config: comparator.json
+      literature_dependencies: []
+  known_gaps: >-
+    No open proof obligations in the solution. The two intentional holes in
+    Challenge.lean specify the comparison targets. The development does not
+    certify every displayed estimate or any historical claim in the draft.
+
+automation:
+  methods:
+    - method: agent
+      models: [OpenAI GPT-6]
+      framework: OpenAI Codex
+      tool_setup: >-
+        Read the supplied manuscript, developed the Lean definitions and proofs,
+        and iterated with the compiler, Lake, Mathlib and Comparator.
+      prompting_notes: >-
+        Piotr Micek requested certificates for Theorems 1 and 2 and a project
+        prepared for GitHub and Palomar. He specified authorship, maintenance
+        and licensing.
+  notes: >-
+    The agent generated the Lean sources and repository documentation,
+    including proof adaptations and explicit constants. Separately, the
+    manuscript credits OpenAI's GPT-6.3 Astra for discovery of the informal proofs.
+
+fidelity:
+  divergences: >-
+    Integer binary logarithms and explicit bounds replace asymptotic notation.
+    The public width predicate uses an ordinary finite tree. Its equivalence
+    with the prefix representation is proved. The upper proof uses balanced
+    binary separations, dyadic rounding, partial maps of boundary positions
+    and different scale constants. The lower proof uses the shrinking blocks
+    of Section 2, one table per depth, strict bad-fibre inequalities and a
+    corrected factorial product. It uses only the first half of the levels
+    to estimate the product from below.
+
+review:
+  status: unchecked
+  notes: >-
+    The author has not reported a separate human review of this version.
+    Local compiler, axiom and kernel checks are documented in the README.
+    No independent editorial assessment or registry acceptance is claimed.
+
+alignment:
+  namespace: Labelling
+  statements:
+    - source: Theorem 1
+      lean: Labelling.theorem1
+      module: Solution
+      status: proved
+      note: >-
+        For every k the overhead is at most 2^37 (k+1) ceil(log₂(k+2)).
+        Labelling.logarithmic also gives floor(log₂ n) + 2^40 k floor(log₂ k)
+        when k is at least 2.
+    - source: Theorem 2
+      lean: Labelling.theorem2
+      module: Solution
+      status: proved
+      note: >-
+        A least admissible nonnegative integer c exists at each width, and
+        k ceil(log₂ k) ≤ 48 c whenever k ≥ 2^38.

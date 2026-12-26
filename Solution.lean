@@ -45,4 +45,33 @@ theorem fixed_length (k : ℕ) :
   obtain ⟨dec,hd⟩ := TW.strings_of_universal (TW.explicit_size k)
   exact ⟨dec, fun V _ G hg => hd V G (to_words hg)⟩
 
+/-- For k ≥ 2 even a floor in the leading term costs only a change
+of the absolute constant. This gives a literal integer big-O witness. -/
+theorem logarithmic (k : ℕ) (hk : 2 ≤ k) :
+    ∃ dec : List Bool → List Bool → Bool,
+      ∀ (V : Type) [Fintype V] (G : SimpleGraph V), TreewidthAtMost G k →
+        ∃ lab : V → List Bool,
+          (∀ x, (lab x).length ≤ Nat.log 2 (Fintype.card V) +
+            2^40 * k * Nat.log 2 k) ∧
+          ∀ x y, dec (lab x) (lab y) = true ↔ G.Adj x y := by
+  have lp : 0 < Nat.log 2 k := Nat.log_pos (by decide) hk
+  have le : Nat.clog 2 (k+2) ≤ 3 * Nat.log 2 k := by
+    apply Nat.clog_le_of_le_pow
+    have lt := Nat.lt_pow_succ_log_self (by decide : 1 < 2) k
+    calc
+      k+2 ≤ 2^(Nat.log 2 k + 1 + 1) := by rw [pow_succ 2 (Nat.log 2 k+1)]; omega
+      _ ≤ _ := Nat.pow_le_pow_right (by decide) (by omega)
+  have hc : 2^37 * (k+1) * Nat.clog 2 (k+2) + 1 ≤ 2^40 * k * Nat.log 2 k := by
+    have h := Nat.mul_le_mul (Nat.mul_le_mul_left (2^37) (show k+1 ≤ 2*k by omega)) le
+    have hp : 0 < k * Nat.log 2 k := Nat.mul_pos (by omega) lp
+    nlinarith
+  obtain ⟨dec,hd⟩ := theorem1 k
+  refine ⟨dec,?_⟩
+  intro V inst G hG
+  obtain ⟨lab,hlen,ok⟩ := hd V G hG
+  refine ⟨lab,fun x => (hlen x).trans ?_,ok⟩
+  have hr : Nat.clog 2 (Fintype.card V) ≤ Nat.log 2 (Fintype.card V) + 1 :=
+    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self (by decide) _).le
+  omega
+
 end Labelling

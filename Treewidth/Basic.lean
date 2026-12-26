@@ -8,8 +8,8 @@ public import Mathlib.Data.Nat.Log
 
 A rooted tree is represented by words, ordered by prefix. One can give the children
 of each node distinct letters and put empty bags at all unused words. In the converse
-direction, for a finite graph take the prefix closure of one witness per vertex and
-one per edge. This is a finite tree, and the support of each vertex stays connected.
+direction, the prefix closure of the highest occurrences suffices for a finite
+graph. The equivalence with finite trees is proved in Treewidth.Bridge.
 -/
 
 @[expose] public section

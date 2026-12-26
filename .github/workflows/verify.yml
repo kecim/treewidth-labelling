@@ -1,0 +1,45 @@
+name: Verify the two labelling theorems
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
+        with:
+          auto-config: false
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Build, audit axioms and replay with Lean and con-ron
+        run: bash scripts/check.sh
+      - name: Check for sandbox support
+        id: sandbox
+        run: |
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq bubblewrap
+          fi
+          if bwrap --ro-bind / / --unshare-all -- /usr/bin/true; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Bubblewrap cannot create a sandbox on this runner. The additional Comparator step will be skipped."
+          fi
+      - name: Compare statements and replay with all bundled kernels
+        if: steps.sandbox.outputs.available == 'true'
+        run: lake comparator --paranoid

@@ -2,3 +2,5 @@
 *.olean
 *.ilean
 .DS_Store
+*.ndjson
+*.trace
