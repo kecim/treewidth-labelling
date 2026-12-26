@@ -9,7 +9,12 @@ $$A(\ell_G(v),\ell_G(w))=1 \quad\Longleftrightarrow\quad vw\in E(G) \qquad\text{
 We want to bound the maximum label length on $n$-vertex graphs in $\mathcal{C}$ and place no limit on decoding time.
 
 
-This Lean 4 project proves two theorems from the manuscript *Optimal Adjacency Labelling for Graphs of Bounded Treewidth* by Sara Bartman, Krzysztof Kosiorowski, Piotr Micek and Maciej Mikołajczak.
+We prove two theorems. Together they say: that for every nonnegative integer $k$, the class of graphs of treewidth at most $k$ admits an adjacency labelling scheme with labels of at most $\lceil\log n\rceil + \mathcal{O}(k\log k)$ bits and this dependence on $k$ in the additive term is asymptotically best possible.
+
+What we make available here is, for the time being, only a Lean certificate demonstrating the existence of a formal proof of the conjecture. We are committed to digesting the proof, preparing our own human-written exposition and making it public, as well as to giving talks on the proof in the coming months.
+
+
+--- Sara Bartman, Krzysztof Kosiorowski, Piotr Micek and Maciej Mikołajczak.
 
 ## Read the claims first
 
