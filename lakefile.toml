@@ -1,0 +1,9 @@
+name = "treewidth"
+version = "0.1.0"
+defaultTargets = ["Treewidth"]
+[[lean_lib]]
+name = "Treewidth"
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
